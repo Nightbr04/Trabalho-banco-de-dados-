@@ -1,0 +1,8 @@
+site_name: Aluguel de Equipamentos Médicos — BD2
+theme:
+  name: material
+  language: pt-BR
+
+nav:
+  - Início: index.md
+  - Dicionário de Dados: dicionario_de_dados.md
