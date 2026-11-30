@@ -1,0 +1,152 @@
+// Sistema de Aluguel de Equipamentos Médicos (10 Tabelas Simples)
+// Docs: https://dbml.dbdiagram.io/docs
+
+Table clientes {
+  id integer [primary key]
+  nome varchar [not null]
+  tipo varchar [note: 'PF (Home Care) ou PJ (Hospital/Clínica)']
+  cpf_cnpj varchar [not null]
+  whatsapp varchar [not null]
+  endereco varchar
+  criado_em timestamp
+}
+
+Table categorias {
+  id integer [primary key]
+  nome varchar [not null, note: 'Hospitalar, Estetico, Home Care']
+  descricao varchar
+}
+
+Table equipamentos {
+  id integer [primary key]
+  categoria_id integer [not null]
+  nome varchar [not null]
+  numero_serie varchar [not null, note: 'Rastreabilidade']
+  lote varchar
+  registro_anvisa varchar [not null, note: 'Exigência ANVISA']
+  valor_locacao decimal
+  status varchar [note: 'disponivel, alugado, manutencao']
+}
+
+Table funcionarios {
+  id integer [primary key]
+  nome varchar [not null]
+  cargo varchar [note: 'tecnico, motorista, atendente']
+  telefone varchar
+}
+
+Table contratos {
+  id integer [primary key]
+  cliente_id integer [not null]
+  equipamento_id integer [not null]
+  tipo_cobranca varchar [note: 'diario, mensal, medicao']
+  data_inicio timestamp
+  data_fim timestamp
+  valor_total decimal
+  status_contrato varchar [note: 'orcamento, ativo, finalizado']
+}
+
+Table faturas {
+  id integer [primary key]
+  contrato_id integer [not null]
+  valor decimal [not null]
+  data_vencimento date
+  forma_pagamento varchar [note: 'boleto, pix, cartao']
+  nota_fiscal varchar [note: 'Numero da NFe']
+  status varchar [note: 'pendente, pago, vencido']
+}
+
+Table logistica {
+  id integer [primary key]
+  contrato_id integer [not null]
+  funcionario_id integer [not null, note: 'Motorista responsavel']
+  tipo varchar [note: 'entrega ou coleta']
+  data_agendada timestamp
+  rota varchar
+  status varchar [note: 'agendado, em_rota, entregue']
+}
+
+Table manutencoes {
+  id integer [primary key]
+  equipamento_id integer [not null]
+  funcionario_id integer [not null, note: 'Tecnico responsavel']
+  tipo varchar [note: 'preventiva ou corretiva']
+  descricao text
+  data_manutencao timestamp
+  status varchar [note: 'aberta, concluida']
+}
+
+Table pecas_manutencao {
+  id integer [primary key]
+  manutencao_id integer [not null]
+  nome_peca varchar [not null]
+  quantidade integer
+  custo decimal
+}
+
+Table atendimentos_crm {
+  id integer [primary key]
+  cliente_id integer [not null]
+  canal varchar [note: 'whatsapp, telefone, email']
+  assunto varchar [note: 'orcamento, renovacao, rastreamento']
+  mensagem text
+  criado_em timestamp
+}
+
+// Relacionamentos (Foreign Keys)
+Ref: equipamentos.categoria_id > categorias.id
+Ref: contratos.cliente_id > clientes.id
+Ref: contratos.equipamento_id > equipamentos.id
+Ref: faturas.contrato_id > contratos.id
+Ref: logistica.contrato_id > contratos.id
+Ref: logistica.funcionario_id > funcionarios.id
+Ref: manutencoes.equipamento_id > equipamentos.id
+Ref: manutencoes.funcionario_id > funcionarios.id
+Ref: pecas_manutencao.manutencao_id > manutencoes.id
+Ref: atendimentos_crm.cliente_id > clientes.id
+
+// Dados de Exemplo (Records)
+Records clientes(id, nome, tipo, cpf_cnpj, whatsapp) {
+  1, 'Hospital São José', 'PJ', '11.222.333/0001-44', '48999991111'
+  2, 'Maria Oliveira', 'PF', '123.456.789-00', '48988882222'
+}
+
+Records categorias(id, nome, descricao) {
+  1, 'Home Care', 'Aparelhos para uso domiciliar'
+  2, 'Estética', 'Lasers e aparelhos para clínicas'
+}
+
+Records equipamentos(id, categoria_id, nome, numero_serie, lote, registro_anvisa, valor_locacao, status) {
+  1, 1, 'Concentrador de Oxigênio', 'SN-001', 'LOTE-10', '10216710184', 450.00, 'alugado'
+  2, 2, 'Laser Estético Lavieen', 'SN-002', 'LOTE-22', '80520090027', 1200.00, 'manutencao'
+}
+
+Records funcionarios(id, nome, cargo, telefone) {
+  1, 'Carlos Silva', 'motorista', '48977771111'
+  2, 'Roberto Souza', 'tecnico', '48977772222'
+}
+
+Records contratos(id, cliente_id, equipamento_id, tipo_cobranca, valor_total, status_contrato) {
+  1, 2, 1, 'mensal', 450.00, 'ativo'
+  2, 1, 2, 'diario', 1200.00, 'orcamento'
+}
+
+Records faturas(id, contrato_id, valor, forma_pagamento, nota_fiscal, status) {
+  1, 1, 450.00, 'boleto', 'NFE-0010', 'pago'
+}
+
+Records logistica(id, contrato_id, funcionario_id, tipo, rota, status) {
+  1, 1, 1, 'entrega', 'Rota Sul', 'entregue'
+}
+
+Records manutencoes(id, equipamento_id, funcionario_id, tipo, descricao, status) {
+  1, 2, 2, 'preventiva', 'Calibração anual e troca de filtro', 'aberta'
+}
+
+Records pecas_manutencao(id, manutencao_id, nome_peca, quantidade, custo) {
+  1, 1, 'Filtro Óptico', 1, 150.00
+}
+
+Records atendimentos_crm(id, cliente_id, canal, assunto, mensagem) {
+  1, 2, 'whatsapp', 'renovacao', 'Cliente solicitou renovação por mais 30 dias'
+}
