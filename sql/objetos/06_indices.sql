@@ -1,17 +1,7 @@
-
--- =====================================================================
--- BANCO DE DADOS: aluguel_equipamentos_medicos
--- ARQUIVO: 02_criar_indices.sql
--- OBJETIVO: Otimização das seis consultas de negócio
--- TOTAL: 8 índices
--- =====================================================================
-
-USE aluguel_equipamentos_medicos;
-GO
-
 -- =====================================================================
 -- PERGUNTA 01: Ranking dos equipamentos mais alugados
 -- Tabela: contratos
+-- Tipo: Simples / Nonclustered
 -- =====================================================================
 
 IF NOT EXISTS (
@@ -28,43 +18,40 @@ GO
 -- =====================================================================
 -- PERGUNTA 02: Clientes inadimplentes
 -- Tabela: faturas
--- Índice filtrado: somente faturas vencidas
+-- Tipo: Composto / Nonclustered
 -- =====================================================================
 
 IF NOT EXISTS (
     SELECT 1 FROM sys.indexes
-    WHERE name = 'IX_faturas_vencidas_contrato'
+    WHERE name = 'IX_faturas_contrato_status'
       AND object_id = OBJECT_ID('dbo.faturas')
 )
 BEGIN
-    CREATE NONCLUSTERED INDEX IX_faturas_vencidas_contrato
-    ON dbo.faturas (contrato_id)
-    WHERE status = 'VENCIDA';
+    CREATE NONCLUSTERED INDEX IX_faturas_contrato_status
+    ON dbo.faturas (contrato_id, status);
 END;
 GO
 
 -- =====================================================================
 -- PERGUNTA 03: Equipamentos disponíveis sem manutenção
 -- Tabela: equipamentos
--- Índice filtrado: somente equipamentos disponíveis
+-- Tipo: Composto / Nonclustered / Cobertura
 -- =====================================================================
 
 IF NOT EXISTS (
     SELECT 1 FROM sys.indexes
-    WHERE name = 'IX_equipamentos_disponiveis_nome'
+    WHERE name = 'IX_equipamentos_status_nome'
       AND object_id = OBJECT_ID('dbo.equipamentos')
 )
 BEGIN
-    CREATE NONCLUSTERED INDEX IX_equipamentos_disponiveis_nome
-    ON dbo.equipamentos (nome)
-    INCLUDE (numero_serie, registro_anvisa, valor_locacao, status)
-    WHERE status = 'DISPONIVEL';
+    CREATE NONCLUSTERED INDEX IX_equipamentos_status_nome
+    ON dbo.equipamentos (status, nome)
+    INCLUDE (numero_serie, registro_anvisa, valor_locacao);
 END;
 GO
 
 -- Tabela: manutencoes
--- Auxilia a verificação de existência de manutenção
--- para cada equipamento.
+-- Tipo: Simples / Nonclustered
 
 IF NOT EXISTS (
     SELECT 1 FROM sys.indexes
@@ -80,24 +67,23 @@ GO
 -- =====================================================================
 -- PERGUNTA 04: Custo das peças por manutenção
 -- Tabela: manutencoes
--- Índice filtrado para manutenções concluídas
+-- Tipo: Composto / Nonclustered / Cobertura
 -- =====================================================================
 
 IF NOT EXISTS (
     SELECT 1 FROM sys.indexes
-    WHERE name = 'IX_manutencoes_concluidas_data'
+    WHERE name = 'IX_manutencoes_status_data'
       AND object_id = OBJECT_ID('dbo.manutencoes')
 )
 BEGIN
-    CREATE NONCLUSTERED INDEX IX_manutencoes_concluidas_data
-    ON dbo.manutencoes (data_manutencao DESC, id DESC)
-    INCLUDE (equipamento_id, tipo, status)
-    WHERE status = 'CONCLUIDA';
+    CREATE NONCLUSTERED INDEX IX_manutencoes_status_data
+    ON dbo.manutencoes (status, data_manutencao DESC, id DESC)
+    INCLUDE (equipamento_id, tipo);
 END;
 GO
 
 -- Tabela: pecas_manutencao
--- Facilita a soma dos custos das peças por manutenção.
+-- Tipo: Simples / Nonclustered / Cobertura
 
 IF NOT EXISTS (
     SELECT 1 FROM sys.indexes
@@ -114,6 +100,7 @@ GO
 -- =====================================================================
 -- PERGUNTA 05: Agenda de entregas e coletas por funcionário
 -- Tabela: logistica
+-- Tipo: Composto / Nonclustered / Cobertura
 -- =====================================================================
 
 IF NOT EXISTS (
@@ -131,6 +118,7 @@ GO
 -- =====================================================================
 -- PERGUNTA 06: Quantidade de atendimentos por cliente
 -- Tabela: atendimentos_crm
+-- Tipo: Simples / Nonclustered
 -- =====================================================================
 
 IF NOT EXISTS (
